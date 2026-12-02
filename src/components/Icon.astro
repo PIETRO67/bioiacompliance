@@ -1,0 +1,39 @@
+---
+import { brands, lucide, type LucideName } from "../lib/icons";
+
+interface Props {
+  name: LucideName | string;
+  /** "brand" usa Simple Icons (preenchido); padrão é Lucide (contorno). */
+  set?: "lucide" | "brand";
+  size?: number;
+  class?: string;
+  /** Rótulo acessível; sem ele o ícone fica oculto para leitores de tela. */
+  label?: string;
+}
+
+const { name, set = "lucide", size = 22, class: className, label } = Astro.props;
+const a11y = label
+  ? ({ role: "img", "aria-label": label } as const)
+  : ({ "aria-hidden": "true", focusable: "false" } as const);
+const body = set === "brand" ? `<path d="${brands[name] ?? ""}"/>` : (lucide[name as LucideName] ?? "");
+---
+
+{
+  set === "brand" ? (
+    <svg class={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" {...a11y} set:html={body} />
+  ) : (
+    <svg
+      class={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      {...a11y}
+      set:html={body}
+    />
+  )
+}

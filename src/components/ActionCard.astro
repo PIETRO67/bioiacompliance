@@ -1,0 +1,49 @@
+---
+import Icon from "./Icon.astro";
+import type { ResolvedCard } from "../lib/links";
+
+interface Props {
+  card: ResolvedCard;
+  /** feature: cartão amplo · tile: cartão do par · band: faixa de avaliação */
+  variant: "feature" | "tile" | "band";
+}
+
+const { card, variant } = Astro.props;
+const externalAttrs = card.external ? { target: "_blank", rel: "noopener" } : {};
+const arrow = card.external ? "arrow-up-right" : "chevron-right";
+---
+
+<a class={`action action--${variant}`} href={card.href} data-card={card.id} {...externalAttrs}>
+  {
+    variant === "band" ? (
+      <>
+        <span class="band__stars" aria-hidden="true">
+          {Array.from({ length: 5 }).map(() => (
+            <Icon name="star" size={18} />
+          ))}
+        </span>
+        <span class="action__text">
+          <span class="action__title">{card.title}</span>
+          <span class="action__subtitle">{card.subtitle}</span>
+        </span>
+        <span class="action__arrow action__arrow--ring">
+          <Icon name={arrow} size={20} />
+        </span>
+      </>
+    ) : (
+      <>
+        <span class="action__icon">
+          <Icon name={card.icon} size={variant === "feature" ? 28 : 22} />
+        </span>
+        <span class="action__text">
+          <span class="action__title">{card.title}</span>
+          <span class="action__subtitle">{card.subtitle}</span>
+        </span>
+        <span class={`action__arrow${variant === "feature" ? " action__arrow--ring" : ""}`}>
+          <Icon name={arrow} size={variant === "feature" ? 22 : 18} />
+        </span>
+      </>
+    )
+  }
+  {card.external && <span class="sr-only"> (abre em nova aba)</span>}
+</a>

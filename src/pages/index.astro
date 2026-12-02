@@ -1,0 +1,180 @@
+---
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import ActionCard from "../components/ActionCard.astro";
+import ShareButton from "../components/ShareButton.astro";
+import logo from "../assets/brand/logo-circular.png";
+import { bio } from "../config/bio";
+import { activeSocials, needsServicesSection, resolveCards, resolveCta, whatsappLink } from "../lib/links";
+
+const cta = resolveCta(bio);
+const cards = resolveCards(bio);
+const byId = (id: string) => cards.find((c) => c.id === id);
+const diagnostic = byId("diagnostico");
+const duo = [byId("solucoes"), byId("site")].filter((c) => c !== undefined);
+const review = byId("avaliacao");
+const maps = byId("mapa");
+
+const showServices = needsServicesSection(cards);
+const servicesWhatsapp = whatsappLink(bio.contact.whatsappNumber, bio.messages.services);
+const socials = activeSocials(bio);
+
+// Retrato institucional opcional (arquivo em src/assets/people/), exibido só no desktop.
+const people = import.meta.glob<{ default: ImageMetadata }>("../assets/people/*.{jpg,jpeg,png,webp}", { eager: true });
+const photo =
+  bio.institutional.enabled && bio.institutional.photo
+    ? people[`../assets/people/${bio.institutional.photo}`]?.default
+    : undefined;
+---
+
+<Base>
+  <div class="layout">
+    <header class="cover">
+      <span class="cover__planes" aria-hidden="true"></span>
+      <span class="cover__corner" aria-hidden="true"></span>
+      {
+        photo && (
+          <Image
+            src={photo}
+            alt=""
+            width={420}
+            densities={[1, 2]}
+            format="webp"
+            class="cover__portrait"
+          />
+        )
+      }
+
+      <div class="cover__brand">
+        <span class="cover__logo-wrap">
+          <Image
+            src={logo}
+            alt={bio.brand.logoAlt}
+            width={136}
+            height={136}
+            densities={[1, 2, 3]}
+            format="webp"
+            loading="eager"
+            fetchpriority="high"
+            class="cover__logo"
+          />
+        </span>
+        <p class="cover__name">{bio.brand.name}</p>
+      </div>
+
+      <div class="cover__copy">
+        <h1 class="cover__title">
+          <span>{bio.hero.headlineLead}</span>
+          <span class="cover__highlight">{bio.hero.headlineHighlight}</span>
+        </h1>
+        <span class="cover__rule" aria-hidden="true"></span>
+        <p class="cover__description">{bio.hero.description}</p>
+        <p class="cover__location">
+          <Icon name="map-pin" size={16} />
+          <span>{bio.brand.location}</span>
+        </p>
+      </div>
+    </header>
+
+    <main class="panel">
+      <nav class="actions" aria-label="Links oficiais">
+        {
+          cta && (
+            <a class="cta" href={cta.href} target="_blank" rel="noopener" data-cta={cta.kind}>
+              <span class="cta__icon">
+                {cta.kind === "whatsapp" ? (
+                  <Icon name="whatsapp" set="brand" size={28} />
+                ) : (
+                  <Icon name="globe" size={26} />
+                )}
+              </span>
+              <span class="cta__text">
+                <span class="cta__title">{cta.title}</span>
+                <span class="cta__caption">{cta.caption}</span>
+              </span>
+              <Icon name="arrow-up-right" size={22} class="cta__arrow" />
+              <span class="sr-only"> (abre em nova aba)</span>
+            </a>
+          )
+        }
+
+        {diagnostic && <ActionCard card={diagnostic} variant="feature" />}
+
+        {
+          duo.length > 0 && (
+            <div class:list={["duo", { "duo--single": duo.length === 1 }]}>
+              {duo.map((card) => (
+                <ActionCard card={card} variant="tile" />
+              ))}
+            </div>
+          )
+        }
+
+        {review && <ActionCard card={review} variant="band" />}
+      </nav>
+
+      {
+        showServices && (
+          <section class="services" id="servicos" aria-labelledby="servicos-titulo" tabindex="-1">
+            <h2 id="servicos-titulo" class="services__title">{bio.services.heading}</h2>
+            <p class="services__intro">{bio.services.intro}</p>
+            <ul class="services__list" role="list">
+              {bio.services.items.map((item) => (
+                <li class="service">
+                  <span class="service__icon">
+                    <Icon name={item.icon} size={18} />
+                  </span>
+                  <span>
+                    <strong class="service__title">{item.title}</strong>
+                    <span class="service__description">{item.description}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {servicesWhatsapp && (
+              <a class="services__link" href={servicesWhatsapp} target="_blank" rel="noopener">
+                <Icon name="whatsapp" set="brand" size={18} />
+                <span>{bio.services.whatsappLinkLabel}</span>
+                <span class="sr-only"> (abre em nova aba)</span>
+              </a>
+            )}
+          </section>
+        )
+      }
+
+      <footer class="footer">
+        <div class="footer__actions">
+          {
+            maps && (
+              <a class="chip" href={maps.href} target="_blank" rel="noopener" data-card="mapa">
+                <Icon name="map-pin" size={18} />
+                <span>{maps.title}</span>
+                <span class="sr-only"> — {maps.subtitle} (abre em nova aba)</span>
+              </a>
+            )
+          }
+          {
+            socials.map((s) => (
+              <a
+                class="chip chip--icon"
+                href={s.url}
+                target="_blank"
+                rel="noopener"
+                aria-label={`${s.label} do ${bio.brand.name} (abre em nova aba)`}
+              >
+                <Icon name={s.icon} set="brand" size={19} />
+              </a>
+            ))
+          }
+          <ShareButton title={bio.seo.title} text={`${bio.brand.name} — ${bio.brand.slogan}`} />
+        </div>
+        <p class="footer__slogan">
+          {bio.brand.slogan}
+          {bio.brand.sloganEmoji && <span aria-hidden="true"> {bio.brand.sloganEmoji}</span>}
+        </p>
+        <p class="footer__legal">© {new Date().getFullYear()} {bio.brand.name}</p>
+      </footer>
+    </main>
+  </div>
+</Base>

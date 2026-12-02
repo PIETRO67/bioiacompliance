@@ -1,0 +1,94 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  title: string;
+  text: string;
+}
+const { title, text } = Astro.props;
+---
+
+<div class="share" data-share-title={title} data-share-text={text}>
+  <button type="button" class="chip share__button" data-share-button>
+    <Icon name="share" size={18} />
+    <span data-share-label>Compartilhar</span>
+  </button>
+  <p class="share__status" role="status" aria-live="polite" data-share-status></p>
+  <div class="share__manual" data-share-manual hidden>
+    <label for="share-url">Copie o endereço desta página:</label>
+    <input id="share-url" type="text" readonly data-share-input />
+  </div>
+</div>
+
+<script>
+  function pageUrl(): string {
+    return window.location.origin + window.location.pathname;
+  }
+
+  async function copyText(value: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        return true;
+      }
+    } catch {
+      /* cai para o método legado */
+    }
+    try {
+      const area = document.createElement("textarea");
+      area.value = value;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>(".share").forEach((root) => {
+    const button = root.querySelector<HTMLButtonElement>("[data-share-button]")!;
+    const status = root.querySelector<HTMLElement>("[data-share-status]")!;
+    const manual = root.querySelector<HTMLElement>("[data-share-manual]")!;
+    const input = root.querySelector<HTMLInputElement>("[data-share-input]")!;
+    let timer: number | undefined;
+
+    const announce = (message: string) => {
+      status.textContent = message;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => (status.textContent = ""), 4000);
+    };
+
+    button.addEventListener("click", async () => {
+      const url = pageUrl();
+      const data = { title: root.dataset.shareTitle, text: root.dataset.shareText, url };
+
+      if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+        try {
+          await navigator.share(data);
+          return;
+        } catch (err) {
+          if ((err as DOMException)?.name === "AbortError") return; // usuário cancelou
+        }
+      }
+
+      if (await copyText(url)) {
+        manual.hidden = true;
+        announce("Link copiado!");
+        return;
+      }
+
+      input.value = url;
+      manual.hidden = false;
+      input.focus();
+      input.select();
+      announce("Não foi possível copiar automaticamente. Selecione o endereço abaixo.");
+    });
+
+    input.addEventListener("focus", () => input.select());
+  });
+</script>
